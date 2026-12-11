@@ -707,8 +707,9 @@ class SonosController:
             return
         try:
             with self._lock:
-                # Canonical SoCo call (returns a SearchResult of DidlObjects).
-                raw = dev.get_sonos_favorites(max_items=200)
+                # SearchResult of DidlObjects; SoCo.get_sonos_favorites (same
+                # name, on the device) returns a dict instead.
+                raw = dev.music_library.get_sonos_favorites(max_items=200)
             items = []
             for f in raw:
                 if not getattr(f, "resources", None):

@@ -312,6 +312,24 @@ def test_int_slider_has_dot_and_centre_tick():
     assert "│" not in sonos._int_slider(50, 0, 100)  # no tick for non-straddling range
 
 
+def test_sonos_favorites_load_playable_items(monkeypatch):
+    monkeypatch.delenv("HOME_CONTROL_MOCK", raising=False)
+    fav = SimpleNamespace(
+        title="Jazz", resources=[SimpleNamespace(uri="x-sonosapi://jazz")],
+        resource_meta_data="<DIDL/>", description="Radio",
+    )
+    container = SimpleNamespace(title="Folder", resources=[])
+    library = SimpleNamespace(get_sonos_favorites=lambda max_items: [fav, container])
+    ctl = sonos.SonosController()
+    ctl._devices = [SimpleNamespace(music_library=library)]
+
+    ctl.load_favorites()
+
+    assert ctl.favorites == [sonos.FavoriteItem(
+        title="Jazz", uri="x-sonosapi://jazz", metadata="<DIDL/>", description="Radio",
+    )]
+
+
 def test_sonos_badge():
     # badge() returns a shared badge *state*; ui.badge_color maps it to a colour.
     assert sonos.badge("PLAYING") == ("▶ PLAYING", ui.BADGE_ACTIVE)
