@@ -9,11 +9,11 @@ values just fall back to sensible defaults / auto-discovery.
 
 from __future__ import annotations
 
+import logging
 import os
 import stat
 import threading
 import tomllib
-import warnings
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -35,6 +35,8 @@ CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_CONFIG") or CONFIG_DIR / "config
 
 TEMPLATE_NAME = "config.example.toml"
 
+logger = logging.getLogger(__name__)
+
 
 def template_text() -> str:
     """The commented template a missing config is created from."""
@@ -42,6 +44,9 @@ def template_text() -> str:
 
 _lock = threading.Lock()
 _cache: dict[str, Any] | None = None
+# Paths already reported as exposed: Hue re-checks its pairing file on every
+# reconnect attempt, so an unreachable bridge would otherwise repeat the line.
+_warned: set[Path] = set()
 PRIVATE_FILE_MODE = 0o600
 PRIVATE_DIR_MODE = 0o700
 
@@ -68,11 +73,9 @@ def check_private_file(path: Path) -> None:
 
 
 def _warn_if_exposed(path: Path, mode: int) -> None:
-    if mode & (stat.S_IRWXG | stat.S_IRWXO):
-        warnings.warn(
-            f"{path} has insecure permissions {mode:04o}; expected no group or other access",
-            RuntimeWarning,
-        )
+    if mode & (stat.S_IRWXG | stat.S_IRWXO) and path not in _warned:
+        _warned.add(path)
+        logger.warning("%s has insecure permissions %04o; expected no group or other access", path, mode)
 
 
 def write_private_text(path: Path, text: str) -> None:

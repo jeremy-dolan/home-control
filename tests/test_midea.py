@@ -121,13 +121,13 @@ def test_token_cache_roundtrip(tmp_path):
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
 
 
-def test_token_cache_load_warns_without_changing_permissions(tmp_path):
+def test_token_cache_load_warns_without_changing_permissions(tmp_path, caplog):
     path = tmp_path / "midea_tokens.json"
     path.write_text('{"1": {"token": "aa", "key": "bb"}}')
     path.chmod(0o666)
 
-    with pytest.warns(RuntimeWarning, match="insecure permissions 0666"):
-        assert midea._load_token_cache(path) == {"1": {"token": "aa", "key": "bb"}}
+    assert midea._load_token_cache(path) == {"1": {"token": "aa", "key": "bb"}}
+    assert "insecure permissions 0666" in caplog.text
     assert stat.S_IMODE(path.stat().st_mode) == 0o666
 
 

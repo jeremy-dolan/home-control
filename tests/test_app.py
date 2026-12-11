@@ -2,6 +2,7 @@
 
 import curses
 import stat
+import warnings
 
 import pytest
 
@@ -71,16 +72,28 @@ def _shown(rows: list[str]) -> list[str]:
     return [r.split("line ")[1][:2] for r in rows if "line " in r]
 
 
-def test_setup_logging_warns_without_changing_permissions(tmp_path, monkeypatch):
+def test_setup_logging_warns_without_changing_permissions(tmp_path, monkeypatch, caplog):
     log = tmp_path / "tui.log"
     log.write_text("existing log")
     log.chmod(0o666)
     monkeypatch.setattr(app, "LOG_PATH", log)
+    monkeypatch.setattr(warnings, "showwarning", warnings.showwarning)
 
-    with pytest.warns(RuntimeWarning, match="insecure permissions 0666"):
-        app._setup_logging()
+    app._setup_logging()
+
+    assert "insecure permissions 0666" in caplog.text
 
     assert stat.S_IMODE(log.stat().st_mode) == 0o666
+
+
+def test_setup_logging_logs_library_warnings_on_one_line(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(app, "LOG_PATH", tmp_path / "tui.log")
+    monkeypatch.setattr(warnings, "showwarning", warnings.showwarning)
+    app._setup_logging()
+
+    warnings.showwarning(UserWarning("old api"), UserWarning, "lib.py", 7)
+
+    assert caplog.messages == ["lib.py:7: UserWarning: old api"]
 
 
 def test_setup_logging_creates_no_file_until_first_write(tmp_path, monkeypatch):

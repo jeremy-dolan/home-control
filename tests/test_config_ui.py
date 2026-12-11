@@ -4,8 +4,6 @@ import os
 import stat
 from pathlib import Path
 
-import pytest
-
 from home_control import config, ui
 
 
@@ -59,16 +57,27 @@ def test_config_autocreates(tmp_path, monkeypatch):
     assert stat.S_IMODE(cfg.stat().st_mode) == 0o600
 
 
-def test_config_warns_about_existing_permissions_without_changing_them(tmp_path, monkeypatch):
+def test_config_warns_about_existing_permissions_without_changing_them(tmp_path, monkeypatch, caplog):
     cfg = tmp_path / "config.toml"
     cfg.write_text('[hue]\nbridge_ip = "10.0.0.5"\n')
     cfg.chmod(0o666)
     monkeypatch.setattr(config, "CONFIG_PATH", cfg)
     monkeypatch.setattr(config, "_cache", None)
 
-    with pytest.warns(RuntimeWarning, match="insecure permissions 0666"):
-        assert config.get("hue", "bridge_ip") == "10.0.0.5"
+    assert config.get("hue", "bridge_ip") == "10.0.0.5"
+    assert "insecure permissions 0666" in caplog.text
     assert stat.S_IMODE(cfg.stat().st_mode) == 0o666
+
+
+def test_exposed_file_is_reported_once(tmp_path, caplog):
+    path = tmp_path / "hue_tokens.json"
+    path.write_text("{}")
+    path.chmod(0o644)
+
+    config.prepare_private_file(path)
+    config.prepare_private_file(path)
+
+    assert caplog.text.count("insecure permissions 0644") == 1
 
 
 def test_autocreated_config_is_the_example_file(tmp_path, monkeypatch):

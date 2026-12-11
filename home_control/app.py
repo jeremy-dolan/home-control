@@ -9,6 +9,7 @@ import os
 import sys
 import textwrap
 import threading
+import warnings
 from pathlib import Path
 from typing import TextIO
 
@@ -105,7 +106,6 @@ def _setup_logging() -> _LazyLog:
     corrupt it. Routing the root logger to a file keeps the TUI clean and still
     captures errors for debugging.
     """
-    config.check_private_file(LOG_PATH)
     log = _LazyLog(LOG_PATH)
     logging.basicConfig(
         stream=log, level=logging.WARNING,
@@ -113,7 +113,15 @@ def _setup_logging() -> _LazyLog:
     )
     for name in ("phue_modern", "httpx", "httpcore", "soco", "midealocal"):
         logging.getLogger(name).setLevel(logging.ERROR)
+    warnings.showwarning = _log_warning
+    config.check_private_file(LOG_PATH)
     return log
+
+
+def _log_warning(message, category, filename, lineno, file=None, line=None) -> None:
+    """``warnings.showwarning`` replacement: one timestamped log line, without
+    the default's echo of the offending source line."""
+    logging.getLogger("py.warnings").warning("%s:%s: %s: %s", filename, lineno, category.__name__, message)
 
 
 def _wrap_message(text: str, width: int, max_lines: int) -> list[str]:
