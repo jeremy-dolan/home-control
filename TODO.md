@@ -56,7 +56,8 @@ bridge is unreachable. The likely real case is a revoked app key (Hue error 1,
 username cached in `hue.HUE_CONFIG_PATH`, `Bridge()` never re-registers. Catch
 `PhueAPIError` separately — report it through `error` rather than `reach` — and
 on error 1 offer re-pairing (forget the cached username, prompt for the link
-button).
+button). Re-pairing must skip `_adopt_phue_pairing`: `PHUE_DEFAULT_PATH`'s
+entry for the bridge likely holds the same revoked key.
 
 ## Hue: reuse one HTTP connection
 
