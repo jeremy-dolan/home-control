@@ -42,8 +42,8 @@ bridge_ip = "192.168.1.99"
 #   { ip = "192.168.1.50", name = "Living Room" },
 # ]
 #
-# V3 units need a one-time cloud pairing to fetch a token/key (cached locally
-# afterward, see ~/.cache/home-control/midea_tokens.json). Set your Midea
+# V3 units need a one-time cloud pairing to fetch a token/key (kept locally
+# afterward, see ~/.local/state/home-control/midea_tokens.json). Set your Midea
 # account (the units must already be added to it in whichever app you use):
 # account = "you@example.com"
 # password = "your-account-password"

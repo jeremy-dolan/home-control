@@ -1,6 +1,7 @@
 """User configuration: a TOML file read once at startup.
 
-Location resolution: ``$HOME_CONTROL_CONFIG`` → ``~/.config/home-control/config.toml``.
+Location resolution: ``$HOME_CONTROL_CONFIG`` → ``$XDG_CONFIG_HOME/home-control/config.toml``
+(``~/.config`` when unset).
 The file is auto-created with a commented template on first run. Parsing is
 read-only (tomllib); to keep user comments intact we never rewrite it — empty
 values just fall back to sensible defaults / auto-discovery.
@@ -17,9 +18,20 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-CONFIG_PATH = Path(
-    os.environ.get("HOME_CONTROL_CONFIG", Path.home() / ".config" / "home-control" / "config.toml")
-)
+
+def _xdg_dir(var: str, default: str) -> Path:
+    """An XDG base directory. The spec says to ignore a relative value."""
+    value = os.environ.get(var, "")
+    return Path(value) if os.path.isabs(value) else Path.home() / default
+
+
+CONFIG_DIR = _xdg_dir("XDG_CONFIG_HOME", ".config") / "home-control"
+# Files the app writes for itself: credentials it can regenerate (Hue
+# username, Midea tokens) and the log. Not ~/.config, which people sync or
+# commit as dotfiles; not ~/.cache, whose contents may be deleted at any time.
+STATE_DIR = _xdg_dir("XDG_STATE_HOME", ".local/state") / "home-control"
+
+CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_CONFIG") or CONFIG_DIR / "config.toml")
 
 TEMPLATE_NAME = "config.example.toml"
 
@@ -31,11 +43,12 @@ def template_text() -> str:
 _lock = threading.Lock()
 _cache: dict[str, Any] | None = None
 PRIVATE_FILE_MODE = 0o600
+PRIVATE_DIR_MODE = 0o700
 
 
 def prepare_private_file(path: Path) -> None:
     """Create ``path`` privately, or warn if an existing file is exposed."""
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.mkdir(mode=PRIVATE_DIR_MODE, parents=True, exist_ok=True)
     flags = os.O_RDONLY | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
     fd = os.open(path, flags, PRIVATE_FILE_MODE)
     try:

@@ -20,6 +20,10 @@ Operating guidance for coding agents in this repo. Read alongside
   covers why something was removed; don't also narrate it at the site. This
   especially applies when writing the fix for a bug: state the current
   behavior as a plain fact, not as a change from the bug you just removed.
+- **No migration code without agreement.** When a change moves files, renames
+  config keys or otherwise strands existing state, ask before writing code to
+  carry old state forward. The installed base is small enough to migrate by
+  hand, so the usual answer is no; list manual steps instead.
 
 ## Commit messages
 

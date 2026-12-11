@@ -86,9 +86,11 @@ need setting:
 
 - **Hue** isn't discovered: set `[hue] bridge_ip` (the template's
   `192.168.1.99` is a placeholder). Press the bridge's link button when the
-  panel asks; the credential is then cached in `~/.python_hue`.
+  panel asks (unless phue's `~/.python_hue` already pairs it); the credential
+  is then kept in `~/.local/state/home-control/hue_tokens.json`.
 - **Midea** V3 units need your Midea account in `[midea]` once, to fetch each
-  unit's key; keys are cached in `~/.cache/home-control/midea_tokens.json`.
+  unit's key; keys are kept in
+  `~/.local/state/home-control/midea_tokens.json`.
 - **Router**: a `[router] password` unlocks the full device list (Fios only).
 - **Voice control** (SPACE) needs an Anthropic API key, from
   `ANTHROPIC_API_KEY` or `[voice] api_key`.
@@ -166,6 +168,8 @@ is the older v1 API).
 Config: `[hue] bridge_ip` points at the bridge. The first connection has to be
 authorized by pressing the physical link button on the bridge — the panel will
 prompt you — after which the credential is cached and reconnects are automatic.
+If phue's own `~/.python_hue` already holds a pairing for that bridge, it is
+copied instead and no button press is needed.
 
 ### HVAC: Midea
 

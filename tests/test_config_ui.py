@@ -79,3 +79,13 @@ def test_autocreated_config_is_the_example_file(tmp_path, monkeypatch):
     config.get("hue", "bridge_ip")
     example = Path(config.__file__).with_name(config.TEMPLATE_NAME)
     assert cfg.read_bytes() == example.read_bytes()
+
+
+def test_xdg_dir_ignores_relative_values(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
+    assert config._xdg_dir("XDG_STATE_HOME", ".local/state") == tmp_path
+    monkeypatch.setenv("XDG_STATE_HOME", "relative/state")
+    assert config._xdg_dir("XDG_STATE_HOME", ".local/state") == Path.home() / ".local/state"
+    monkeypatch.delenv("XDG_STATE_HOME")
+    assert config._xdg_dir("XDG_STATE_HOME", ".local/state") == Path.home() / ".local/state"
+
