@@ -15,6 +15,7 @@ from __future__ import annotations
 import colorsys
 import curses
 import json
+import logging
 import math
 import os
 import threading
@@ -45,7 +46,13 @@ from .base import Reachability, ReachState, System, VoiceAction
 BRIDGE_IP = "192.168.1.99"
 CONNECT_TIMEOUT = 4  # seconds; phue's default 10 hangs the UI when unreachable
 HUE_CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_HUE_CACHE") or config.STATE_DIR / "hue.json")
+# phue's default pairing file, shared by every phue-based tool. Only ever read:
+# its entry for our bridge seeds HUE_CONFIG_PATH, so a bridge already paired
+# through phue needs no link-button press.
+PHUE_DEFAULT_PATH = Path.home() / ".python_hue"
 CLOCK_DRIFT_WARN = 60  # seconds of bridge/system clock disagreement before flagging it
+
+logger = logging.getLogger(__name__)
 
 # Brightness bar width in cells. The ladder below has one notch per cell so a
 # single ←/→ press moves the knob exactly one cell (= 5%).
@@ -239,6 +246,21 @@ def light_color(ls: Light) -> tuple[tuple[int, int, int], str] | None:
 # ---------------------------------------------------------------------------
 
 
+def _adopt_phue_pairing(ip: str) -> bool:
+    """Seed HUE_CONFIG_PATH with PHUE_DEFAULT_PATH's username for ``ip``, if it
+    has one. Other bridges' entries are not copied."""
+    try:
+        username = json.loads(PHUE_DEFAULT_PATH.read_text())[ip]["username"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    if not isinstance(username, str) or not username:
+        return False
+    config.write_private_text(HUE_CONFIG_PATH, json.dumps({ip: {"username": username}}))
+    # WARNING because the root logger drops anything lower.
+    logger.warning("copied the pairing for %s from %s", ip, PHUE_DEFAULT_PATH)
+    return True
+
+
 class HueController:
     def __init__(self, ip: str | None = None):
         configured = config.get("hue", "bridge_ip")
@@ -303,7 +325,7 @@ class HueController:
             self.error = "phue not installed"
             return False
         try:
-            first_pairing = not HUE_CONFIG_PATH.exists()
+            first_pairing = not HUE_CONFIG_PATH.exists() and not _adopt_phue_pairing(self.ip)
             if not first_pairing:
                 config.prepare_private_file(HUE_CONFIG_PATH)
             # Short timeout so an unreachable bridge fails fast instead of
@@ -1363,7 +1385,9 @@ class HueSystem(System):
             "Config: [hue] bridge_ip points at the bridge. The first "
             "connection has to be authorized by pressing the physical link "
             "button on the bridge — the panel will prompt you — after which "
-            "the credential is cached and reconnects are automatic.",
+            "the credential is cached and reconnects are automatic. If phue's "
+            "own ~/.python_hue already holds a pairing for that bridge, it is "
+            "copied instead and no button press is needed.",
         ]
 
     # -- input -------------------------------------------------------------

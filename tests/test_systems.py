@@ -5,6 +5,7 @@ import stat
 import threading
 import xml.etree.ElementTree as ET
 from dataclasses import replace
+from pathlib import Path
 from types import SimpleNamespace
 
 from home_control import ui
@@ -134,6 +135,41 @@ def test_hue_cache_stays_missing_until_first_pairing_succeeds(monkeypatch, tmp_p
     assert ctl._connect() is True
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
     assert json.loads(path.read_text()) == {"192.0.2.1": {"username": "new-user"}}
+
+
+def _bridge_reading_config(monkeypatch):
+    import phue
+
+    class FakeBridge:
+        def __init__(self, ip, timeout=None, config_file_path=None, save_config=True):
+            if not save_config:
+                raise AssertionError("treated as a first pairing")
+            self.username = json.loads(Path(config_file_path).read_text())[ip]["username"]
+
+    monkeypatch.setattr(phue, "Bridge", FakeBridge)
+
+
+def test_hue_copies_phues_pairing_for_its_bridge_only(monkeypatch):
+    _bridge_reading_config(monkeypatch)
+    phue_file = '{"192.0.2.1": {"username": "shared"}, "192.0.2.2": {"username": "other"}}'
+    hue.PHUE_DEFAULT_PATH.write_text(phue_file)
+
+    ctl = hue.HueController("192.0.2.1")
+    assert ctl._connect() is True
+    assert ctl._bridge.username == "shared"
+    assert json.loads(hue.HUE_CONFIG_PATH.read_text()) == {"192.0.2.1": {"username": "shared"}}
+    assert stat.S_IMODE(hue.HUE_CONFIG_PATH.stat().st_mode) == 0o600
+    assert hue.PHUE_DEFAULT_PATH.read_text() == phue_file
+
+
+def test_hue_pairs_afresh_when_phue_has_no_entry_for_its_bridge(monkeypatch):
+    _bridge_reading_config(monkeypatch)
+    hue.PHUE_DEFAULT_PATH.write_text('{"192.0.2.2": {"username": "other"}}')
+
+    ctl = hue.HueController("192.0.2.1")
+    assert ctl._connect() is False
+    assert ctl.error == "treated as a first pairing"
+    assert not hue.HUE_CONFIG_PATH.exists()
 
 
 def test_roku_stops_saying_connecting_once_grace_runs_out():
