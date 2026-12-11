@@ -151,10 +151,7 @@ STATUS_QUERY_INTERVAL_IDLE = 15.0
 # reply own them (see _ignore_push_padding).
 _STATUS_ONLY_ATTRS = ("full_dust", "screen_display")
 
-TOKEN_CACHE_PATH = Path(
-    os.environ.get("HOME_CONTROL_MIDEA_CACHE")
-    or (Path.home() / ".cache" / "home-control" / "midea_tokens.json")
-)
+TOKEN_CACHE_PATH = Path(os.environ.get("HOME_CONTROL_MIDEA_CACHE") or config.STATE_DIR / "midea_tokens.json")
 
 _CLOUD_NAMES = {"nethome_plus": "NetHome Plus", "smarthome": "SmartHome", "meiju": "美的美居"}
 _MODE_TO_INT = {"AUTO": 1, "COOL": 2, "DRY": 3, "HEAT": 4, "FAN_ONLY": 5}
@@ -387,7 +384,8 @@ def _info_names(label: str, names: list[str], width: int) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def _load_token_cache(path: Path = TOKEN_CACHE_PATH) -> dict[str, dict[str, Any]]:
+def _load_token_cache(path: Path | None = None) -> dict[str, dict[str, Any]]:
+    path = path or TOKEN_CACHE_PATH
     try:
         if path.exists():
             config.prepare_private_file(path)
@@ -396,9 +394,9 @@ def _load_token_cache(path: Path = TOKEN_CACHE_PATH) -> dict[str, dict[str, Any]
         return {}
 
 
-def _save_token_cache(cache: dict[str, dict[str, Any]], path: Path = TOKEN_CACHE_PATH) -> None:
+def _save_token_cache(cache: dict[str, dict[str, Any]], path: Path | None = None) -> None:
     try:
-        config.write_private_text(path, json.dumps(cache))
+        config.write_private_text(path or TOKEN_CACHE_PATH, json.dumps(cache))
     except OSError:
         pass
 

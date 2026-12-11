@@ -38,9 +38,9 @@ def test_brightness_bar_shape():
     assert len(_bar_text(mid)) == hue.BAR_WIDTH and _bar_text(mid).count("◉") == 1
 
 
-def test_hue_stays_disconnected_until_a_fetch_returns(monkeypatch, tmp_path):
+def test_hue_stays_disconnected_until_a_fetch_returns(monkeypatch):
     """phue's Bridge() does no network I/O at all once a username is cached in
-    ~/.python_hue, so building the handle proves nothing about reachability.
+    its config file, so building the handle proves nothing about reachability.
 
     The render thread reads `connected` while a poll is in flight, so what
     matters is the value *during* the fetch, not only after it: claiming
@@ -75,7 +75,6 @@ def test_hue_stays_disconnected_until_a_fetch_returns(monkeypatch, tmp_path):
                 return {"1": {"type": "Room", "name": "Kitchen", "lights": ["1"]}}
             return {"name": "Bridge", "modelid": "BSB002"}
 
-    monkeypatch.setattr(hue, "HUE_CONFIG_PATH", tmp_path / ".python_hue")
     hue.HUE_CONFIG_PATH.write_text('{"192.0.2.1": {"username": "u"}}')
     hue.HUE_CONFIG_PATH.chmod(0o600)
     monkeypatch.setattr(phue, "Bridge", FakeBridge)
@@ -109,7 +108,7 @@ def test_hue_cache_stays_missing_until_first_pairing_succeeds(monkeypatch, tmp_p
     import phue
     from phue.exceptions import PhueRegistrationException
 
-    path = tmp_path / ".python_hue"
+    path = tmp_path / "hue.json"
     monkeypatch.setattr(hue, "HUE_CONFIG_PATH", path)
     attempts = 0
 

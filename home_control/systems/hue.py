@@ -44,7 +44,7 @@ from .base import Reachability, ReachState, System, VoiceAction
 
 BRIDGE_IP = "192.168.1.99"
 CONNECT_TIMEOUT = 4  # seconds; phue's default 10 hangs the UI when unreachable
-HUE_CONFIG_PATH = Path.home() / ".python_hue"
+HUE_CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_HUE_CACHE") or config.STATE_DIR / "hue.json")
 CLOCK_DRIFT_WARN = 60  # seconds of bridge/system clock disagreement before flagging it
 
 # Brightness bar width in cells. The ladder below has one notch per cell so a
@@ -292,7 +292,7 @@ class HueController:
     def _connect(self) -> bool:
         """Build the phue handle. Returns True when we *have* a handle — which
         proves nothing about the bridge being reachable: once a username is
-        cached in ~/.python_hue, `Bridge()` does no network I/O at all, so it
+        cached in HUE_CONFIG_PATH, `Bridge()` does no network I/O at all, so it
         succeeds instantly on a foreign network. Only `poll()` may set
         `connected`, and only after a state fetch actually returns.
         """
@@ -303,11 +303,11 @@ class HueController:
             self.error = "phue not installed"
             return False
         try:
-            # Short timeout so an unreachable bridge fails fast instead of
-            # hanging the poll thread (and any command) for phue's 10s default.
             first_pairing = not HUE_CONFIG_PATH.exists()
             if not first_pairing:
                 config.prepare_private_file(HUE_CONFIG_PATH)
+            # Short timeout so an unreachable bridge fails fast instead of
+            # hanging the poll thread (and any command) for phue's 10s default.
             bridge = Bridge(
                 self.ip, timeout=CONNECT_TIMEOUT, config_file_path=str(HUE_CONFIG_PATH),
                 save_config=not first_pairing,

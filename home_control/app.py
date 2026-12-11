@@ -47,9 +47,7 @@ GLOBAL_TOOLBAR = "TAB change system    SPACE voice command    ? help    q quit"
 # margin each side on narrow terminals) so the boxes read consistently.
 HELP_WIDTH = 70
 
-LOG_PATH = Path(
-    os.environ.get("HOME_CONTROL_LOG", Path.home() / ".cache" / "home-control" / "tui.log")
-)
+LOG_PATH = Path(os.environ.get("HOME_CONTROL_LOG") or config.STATE_DIR / "tui.log")
 
 
 class _LazyLog(io.TextIOBase):
@@ -73,7 +71,7 @@ class _LazyLog(io.TextIOBase):
         with self._lock:
             if self._file is None and not self._failed:
                 try:
-                    self._path.parent.mkdir(parents=True, exist_ok=True)
+                    self._path.parent.mkdir(mode=config.PRIVATE_DIR_MODE, parents=True, exist_ok=True)
                     flags = os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
                     fd = os.open(self._path, flags, config.PRIVATE_FILE_MODE)
                     self._file = os.fdopen(fd, "a", encoding="utf-8", errors="backslashreplace")

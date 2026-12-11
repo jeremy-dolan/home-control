@@ -53,7 +53,7 @@ treats every exception from `_fetch_state` as unreachability: it drops the
 handle and calls `reach.failed()`, so after the grace period the panel says the
 bridge is unreachable. The likely real case is a revoked app key (Hue error 1,
 "unauthorized user"), and rebuilding the handle can't recover from it: with a
-username cached in `~/.python_hue`, `Bridge()` never re-registers. Catch
+username cached in `hue.HUE_CONFIG_PATH`, `Bridge()` never re-registers. Catch
 `PhueAPIError` separately — report it through `error` rather than `reach` — and
 on error 1 offer re-pairing (forget the cached username, prompt for the link
 button).

@@ -63,7 +63,7 @@ Systems are registered in display order (top to bottom) in `_DEFAULT_ORDER` in
 `home_control/systems/__init__.py`; `build_systems()` instantiates them.
 
 Logging: the root logger writes to a file (`$HOME_CONTROL_LOG`, default
-`~/.cache/home-control/tui.log`), never stderr — library `logger.exception()`
+`~/.local/state/home-control/tui.log`), never stderr — library `logger.exception()`
 calls (soco/midealocal on network errors) would corrupt the curses screen.
 
 ## UI conventions
@@ -91,10 +91,12 @@ the top of `ui.py`; read it before any UI change.
 
 Real config lives outside the repo at `~/.config/home-control/config.toml`
 (override `$HOME_CONTROL_CONFIG`), auto-created on first run as a copy of
-`home_control/config.example.toml`, which ships as package data.
-Credential-bearing files are created with mode no broader than 0600: the main
-config, runtime log, Midea token cache, and phue2's `~/.python_hue` cache.
-Existing files are never chmodded; the app warns and continues if group or
+`home_control/config.example.toml`, which ships as package data. Files the app
+writes for itself — log, Hue pairing, Midea tokens — go in
+`~/.local/state/home-control/` (see `STATE_DIR` in `config.py`); both
+directories honor `$XDG_CONFIG_HOME` / `$XDG_STATE_HOME`.
+Credential-bearing files are created with mode no broader than 0600, in
+directories created 0700. Existing files are never chmodded; the app warns and continues if group or
 other permission bits are present.
 
 **Docs sync**: per-device implementation/config blurbs are mirrored in two
