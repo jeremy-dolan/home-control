@@ -87,7 +87,7 @@ need setting:
 - **Hue** isn't discovered: set `[hue] bridge_ip` (the template's
   `192.168.1.99` is a placeholder). Press the bridge's link button when the
   panel asks (unless phue's `~/.python_hue` already pairs it); the credential
-  is then kept in `~/.local/state/home-control/hue.json`.
+  is then kept in `~/.local/state/home-control/hue_tokens.json`.
 - **Midea** V3 units need your Midea account in `[midea]` once, to fetch each
   unit's key; keys are kept in
   `~/.local/state/home-control/midea_tokens.json`.

@@ -45,7 +45,7 @@ from .base import Reachability, ReachState, System, VoiceAction
 
 BRIDGE_IP = "192.168.1.99"
 CONNECT_TIMEOUT = 4  # seconds; phue's default 10 hangs the UI when unreachable
-HUE_CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_HUE_CACHE") or config.STATE_DIR / "hue.json")
+HUE_CONFIG_PATH = Path(os.environ.get("HOME_CONTROL_HUE_CACHE") or config.STATE_DIR / "hue_tokens.json")
 # phue's default pairing file, shared by every phue-based tool. Only ever read:
 # its entry for our bridge seeds HUE_CONFIG_PATH, so a bridge already paired
 # through phue needs no link-button press.

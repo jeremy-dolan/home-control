@@ -109,7 +109,7 @@ def test_hue_cache_stays_missing_until_first_pairing_succeeds(monkeypatch, tmp_p
     import phue
     from phue.exceptions import PhueRegistrationException
 
-    path = tmp_path / "hue.json"
+    path = tmp_path / "hue_tokens.json"
     monkeypatch.setattr(hue, "HUE_CONFIG_PATH", path)
     attempts = 0
 
