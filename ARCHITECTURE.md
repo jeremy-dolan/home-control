@@ -63,8 +63,9 @@ Systems are registered in display order (top to bottom) in `_DEFAULT_ORDER` in
 `home_control/systems/__init__.py`; `build_systems()` instantiates them.
 
 Logging: the root logger writes to a file (`$HOME_CONTROL_LOG`, default
-`~/.local/state/home-control/tui.log`), never stderr — library `logger.exception()`
-calls (soco/midealocal on network errors) would corrupt the curses screen.
+`~/.local/state/home-control/tui.log`), never stderr — library
+`logger.exception()` calls (soco/midealocal on network errors) would corrupt the
+curses screen.
 
 ## UI conventions
 
@@ -96,8 +97,8 @@ writes for itself — log, Hue pairing, Midea tokens — go in
 `~/.local/state/home-control/` (see `STATE_DIR` in `config.py`); both
 directories honor `$XDG_CONFIG_HOME` / `$XDG_STATE_HOME`.
 Credential-bearing files are created with mode no broader than 0600, in
-directories created 0700. Existing files are never chmodded; the app warns and continues if group or
-other permission bits are present.
+directories created 0700. Existing files are never chmodded; the app warns and
+continues if group or other permission bits are present.
 
 **Docs sync**: per-device implementation/config blurbs are mirrored in two
 places — `README.md`'s `## Device support` and each system's `help_notes()`
